@@ -1,26 +1,18 @@
-# DompetKu — Paket PWA (Siap GitHub Pages)
+# DompetKu PWA + Supabase (GitHub Pages)
 
-Paket ini sudah siap diunggah ke **GitHub Pages** agar bisa diinstal langsung sebagai aplikasi (PWA) di Android, iPhone, maupun desktop dan tetap berjalan **100% offline**.
+Paket ini sudah terhubung dengan **Supabase** (Auth Email/Password + database PostgreSQL online + sinkronisasi otomatis antar perangkat) sekaligus tetap memiliki **cache lokal** agar cepat dibuka.
 
-## Isi Paket
-- `index.html` — Aplikasi utama DompetKu (semua CSS, ikon SVG, dan grafik donat sudah tertanam, tanpa CDN eksternal)
-- `manifest.json` — Konfigurasi nama, warna tema, tampilan standalone, dan ikon aplikasi
-- `sw.js` — Service Worker untuk menyimpan cache agar tetap bisa dibuka tanpa internet
-- `icon-192.png` & `icon-512.png` — Ikon aplikasi
-- `README.md` — Panduan unggah ke GitHub Pages
+## Cara Memasang Kredensial Supabase
+1. Buka file `index.html` dengan Notepad / VS Code / editor teks.
+2. Cari 2 baris ini di bagian `<script>`:
+   ```js
+   const SUPABASE_URL = 'PASTE_SUPABASE_URL_DI_SINI';
+   const SUPABASE_ANON_KEY = 'PASTE_SUPABASE_ANON_KEY_DI_SINI';
+   ```
+3. Ganti dengan **Project URL** dan **anon / publishable key** dari dashboard Supabase kamu (**Project Settings → API**).
+4. Simpan `index.html`, lalu unggah dan timpa file lama di repository GitHub kamu (`index.html` dan `sw.js`).
+5. Tunggu ~1 menit sampai GitHub Pages memperbarui, lalu buka aplikasinya → klik tombol **Cloud** di kanan atas → **Daftar Akun** atau **Masuk**.
 
-## Cara Deploy ke GitHub Pages
-1. Buka [GitHub](https://github.com) lalu buat repository baru (misalnya `dompetku`), pilih **Public**.
-2. Ekstrak file zip ini, lalu unggah **semua file** di dalamnya (`index.html`, `manifest.json`, `sw.js`, `icon-192.png`, `icon-512.png`, `README.md`) ke root repository tersebut (**Add file → Upload files → Commit changes**).
-3. Masuk ke menu **Settings → Pages**.
-4. Pada bagian **Build and deployment**, pilih **Source: Deploy from a branch**, lalu pilih branch `main` dan folder `/ (root)`, lalu klik **Save**.
-5. Tunggu sekitar 1–2 menit sampai link `https://<username>.github.io/dompetku/` aktif.
-
-## Cara Instal sebagai Aplikasi
-- **Android (Chrome)**: Buka link GitHub Pages → ketuk menu titik tiga (`⋮`) → pilih **Tambahkan ke layar utama / Instal aplikasi**.
-- **iPhone (Safari)**: Buka link → ketuk ikon **Share** → pilih **Add to Home Screen**.
-- **Desktop (Chrome/Edge)**: Klik ikon **Instal** di sisi kanan address bar.
-
-## Catatan Data
-- Semua data pemasukan, pengeluaran, dan tabungan tersimpan otomatis di `localStorage` perangkat masing-masing (tidak dikirim ke server mana pun).
-- Gunakan tombol **Backup** di dalam aplikasi secara berkala untuk menyimpan cadangan file `.json`.
+## Tips Pertama Kali Sinkronisasi
+- Jika sebelumnya sudah punya catatan lokal di HP/laptop, setelah login klik **Unggah Semua Data Lokal ke Cloud** sekali agar semua data berpindah ke Supabase.
+- Setelah itu, setiap tambah/edit/hapus transaksi dan tabungan akan tersinkron otomatis ke database online.

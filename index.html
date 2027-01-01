@@ -9,6 +9,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <title>DompetKu Offline — Pencatat Keuangan</title>
   <style>
     :root {
@@ -790,7 +791,7 @@
           <svg class="ico" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
         </div>
         <div>
-          <h1>DompetKu<span class="offline-pill">100% Offline</span></h1>
+          <h1>DompetKu<span id="syncStatusPill" class="offline-pill">Lokal</span></h1>
           <p>Tersimpan otomatis di perangkat ini</p>
         </div>
       </div>
@@ -806,6 +807,10 @@
       </div>
 
       <div class="header-actions">
+        <button id="openCloudModalBtn" type="button" class="btn btn-outline btn-sm" title="Akun & Sinkronisasi Supabase">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          <span id="cloudBtnLabel">Cloud</span>
+        </button>
         <button id="openBackupModalBtn" type="button" class="btn btn-outline btn-sm" title="Backup / Pulihkan Data JSON">
           <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Backup</span>
@@ -1210,12 +1215,88 @@
     </div>
   </div>
 
+  <!-- Modal: Supabase Cloud Auth & Sync -->
+  <div id="cloudModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="cloudTitle">
+    <div id="cloudBackdrop" class="modal-backdrop"></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <h3 id="cloudTitle">Sinkronisasi Cloud (Supabase)</h3>
+          <p id="cloudSub">Simpan & sinkronkan data otomatis antar perangkat</p>
+        </div>
+        <button id="closeCloudBtn" type="button" class="icon-btn" aria-label="Tutup">✕</button>
+      </div>
+
+      <!-- Not Configured State -->
+      <div id="cloudNotConfigured" class="hidden" style="background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber-text);border-radius:12px;padding:12px;font-size:12px;line-height:1.5;">
+        <strong>Konfigurasi Supabase belum diisi.</strong><br>
+        Buka file <code>index.html</code> lalu isi <code>SUPABASE_URL</code> dan <code>SUPABASE_ANON_KEY</code> di bagian atas kode JavaScript, kemudian unggah ulang ke GitHub.
+      </div>
+
+      <!-- Logged Out Form -->
+      <form id="cloudAuthForm" class="form-stack hidden">
+        <div class="seg-toggle">
+          <button type="button" data-auth-mode="login" class="seg-btn auth-mode-btn active-inc">Masuk</button>
+          <button type="button" data-auth-mode="signup" class="seg-btn auth-mode-btn">Daftar Akun</button>
+        </div>
+        <div>
+          <label for="authEmailInput" class="label">Email</label>
+          <input id="authEmailInput" class="input" type="email" required placeholder="nama@email.com">
+        </div>
+        <div>
+          <label for="authPasswordInput" class="label">Password</label>
+          <input id="authPasswordInput" class="input" type="password" required minlength="6" placeholder="Minimal 6 karakter">
+        </div>
+        <div id="authErrorMsg" class="hidden" style="font-size:12px;color:var(--rose);background:var(--rose-soft);padding:8px 10px;border-radius:9px;"></div>
+        <div class="modal-foot">
+          <button type="button" id="cancelCloudBtn" class="btn btn-outline">Tutup</button>
+          <button type="submit" id="authSubmitBtn" class="btn btn-primary">Masuk</button>
+        </div>
+      </form>
+
+      <!-- Logged In State -->
+      <div id="cloudSignedIn" class="form-stack hidden">
+        <div style="background:var(--emerald-soft);border:1px solid var(--emerald-ring);border-radius:12px;padding:12px;">
+          <strong style="font-size:12px;color:var(--emerald);">Terhubung ke Supabase</strong>
+          <p id="cloudUserEmail" style="margin:3px 0 0;font-size:13px;font-weight:600;color:var(--text);">-</p>
+          <p id="cloudLastSync" style="margin:2px 0 0;font-size:11px;color:var(--text-3);">Siap sinkronisasi</p>
+        </div>
+        <button id="syncPullBtn" type="button" class="btn btn-outline btn-sm">Tarik Data Terbaru dari Cloud</button>
+        <button id="syncPushBtn" type="button" class="btn btn-soft-brand btn-sm">Unggah Semua Data Lokal ke Cloud</button>
+        <div class="modal-foot" style="justify-content:space-between;margin-top:4px;">
+          <button id="cloudLogoutBtn" type="button" class="btn btn-soft-rose btn-sm">Keluar</button>
+          <button id="doneCloudBtn" type="button" class="btn btn-outline btn-sm">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-wrap"></div>
 
   <script>
     (function () {
       'use strict';
+
+      // ============================================================
+      // ISI 2 NILAI INI DARI SUPABASE: Project Settings -> API
+      // ============================================================
+      const SUPABASE_URL = 'https://xdnamqmcztxsqrxsdsrz.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_qgMJDGVeI1LDf64u7isIrw_aU_7pmZB';
+
+      const isSupabaseConfigured =
+        Boolean(window.supabase) &&
+        SUPABASE_URL.startsWith('https://') &&
+        !SUPABASE_URL.includes('PASTE_') &&
+        SUPABASE_ANON_KEY.length > 20 &&
+        !SUPABASE_ANON_KEY.includes('PASTE_');
+
+      const sb = isSupabaseConfigured
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
+
+      let currentUser = null;
+      let authMode = 'login';
 
       const STORAGE_KEY = 'dompetku_offline_tx_v1';
       const SAVINGS_KEY = 'dompetku_offline_sav_v1';
@@ -1666,6 +1747,7 @@
         if (!tx) return;
         askConfirm('Hapus transaksi?', `Hapus ${tx.category} (${rp(tx.amount)}) pada ${fullDateId(tx.date)}?`, () => {
           state.transactions = state.transactions.filter(t => t.id !== id);
+          sbDeleteTx(id);
           save(); renderAll(); toast('Transaksi dihapus');
         });
       }
@@ -1709,6 +1791,7 @@
         if (!item) return;
         askConfirm('Hapus tabungan?', `Hapus "${item.name}" (${rp(item.balance)}) beserta riwayatnya?`, () => {
           state.savings = state.savings.filter(x => x.id !== id);
+          sbDeleteSav(id);
           save(); renderAll(); toast('Tabungan dihapus');
         });
       }
@@ -1756,6 +1839,8 @@
           if (Number(item.balance) + delta < 0) { toast('Saldo tidak mencukupi untuk membatalkan setoran', true); return; }
           item.balance = Number(item.balance) + delta;
           item.history = item.history.filter(e => e.id !== entry.id);
+          sbUpsertSav(item);
+          sbDeleteHist(entry.id);
           save(); renderSavings(); openHistSav(item.id); toast('Mutasi dibatalkan');
         }));
         show('savHistoryModal');
@@ -1777,6 +1862,210 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a'); a.href = url; a.download = `dompetku-backup-${TODAY_STR}.json`; a.click(); URL.revokeObjectURL(url);
         toast('File backup JSON diunduh');
+      }
+
+      // ===== SUPABASE CLOUD SYNC HELPERS =====
+      function updateCloudBadge(label, synced) {
+        const pill = $('syncStatusPill');
+        if (pill) {
+          pill.textContent = label;
+          if (synced) {
+            pill.style.background = 'var(--emerald-soft)';
+            pill.style.color = 'var(--emerald)';
+            pill.style.borderColor = 'var(--emerald-ring)';
+          } else {
+            pill.style.background = 'var(--surface-2)';
+            pill.style.color = 'var(--text-3)';
+            pill.style.borderColor = 'var(--border)';
+          }
+        }
+        const btnLbl = $('cloudBtnLabel');
+        if (btnLbl) btnLbl.textContent = currentUser ? 'Akun' : 'Cloud';
+      }
+
+      async function sbPullAll() {
+        if (!sb || !currentUser) return;
+        try {
+          updateCloudBadge('Sinkron...', false);
+          const [txRes, savRes, histRes] = await Promise.all([
+            sb.from('transactions').select('*').order('date', { ascending: false }),
+            sb.from('savings').select('*').order('updated_at', { ascending: false }),
+            sb.from('savings_history').select('*').order('date', { ascending: false })
+          ]);
+          if (txRes.error) throw txRes.error;
+          if (savRes.error) throw savRes.error;
+          if (histRes.error) throw histRes.error;
+
+          const histBySav = {};
+          (histRes.data || []).forEach(h => {
+            if (!histBySav[h.savings_id]) histBySav[h.savings_id] = [];
+            histBySav[h.savings_id].push({
+              id: h.id,
+              type: h.type,
+              amount: Number(h.amount),
+              date: h.date,
+              note: h.note || ''
+            });
+          });
+
+          if ((txRes.data || []).length > 0 || (savRes.data || []).length > 0) {
+            state.transactions = (txRes.data || []).map(t => ({
+              id: t.id,
+              type: t.type,
+              amount: Number(t.amount),
+              date: t.date,
+              category: t.category,
+              note: t.note || ''
+            }));
+            state.savings = (savRes.data || []).map(s => ({
+              id: s.id,
+              name: s.name,
+              type: s.type,
+              balance: Number(s.balance),
+              target: Number(s.target || 0),
+              color: s.color || 'teal',
+              note: s.note || '',
+              history: histBySav[s.id] || []
+            }));
+            state.isDemo = false;
+            save();
+            renderAll();
+          }
+          const lastEl = $('cloudLastSync');
+          if (lastEl) lastEl.textContent = 'Terakhir sinkron: ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          updateCloudBadge('Cloud Aktif', true);
+        } catch (err) {
+          updateCloudBadge('Offline', false);
+          toast('Gagal sinkronisasi ke cloud (mode lokal aktif)', true);
+        }
+      }
+
+      async function sbPushAllLocal() {
+        if (!sb || !currentUser) return;
+        try {
+          updateCloudBadge('Mengunggah...', false);
+          if (state.transactions.length > 0) {
+            const txRows = state.transactions.map(t => ({
+              id: t.id,
+              user_id: currentUser.id,
+              type: t.type,
+              amount: Number(t.amount),
+              date: t.date,
+              category: t.category,
+              note: t.note || '',
+              updated_at: new Date().toISOString()
+            }));
+            const { error } = await sb.from('transactions').upsert(txRows, { onConflict: 'id' });
+            if (error) throw error;
+          }
+          if (state.savings.length > 0) {
+            const savRows = state.savings.map(s => ({
+              id: s.id,
+              user_id: currentUser.id,
+              name: s.name,
+              type: s.type,
+              balance: Number(s.balance || 0),
+              target: Number(s.target || 0),
+              color: s.color || 'teal',
+              note: s.note || '',
+              updated_at: new Date().toISOString()
+            }));
+            const { error } = await sb.from('savings').upsert(savRows, { onConflict: 'id' });
+            if (error) throw error;
+
+            const histRows = [];
+            state.savings.forEach(s => {
+              (s.history || []).forEach(h => {
+                histRows.push({
+                  id: h.id,
+                  savings_id: s.id,
+                  user_id: currentUser.id,
+                  type: h.type,
+                  amount: Number(h.amount),
+                  date: h.date,
+                  note: h.note || ''
+                });
+              });
+            });
+            if (histRows.length > 0) {
+              const { error: he } = await sb.from('savings_history').upsert(histRows, { onConflict: 'id' });
+              if (he) throw he;
+            }
+          }
+          state.isDemo = false;
+          save();
+          renderKPIs();
+          updateCloudBadge('Cloud Aktif', true);
+          const lastEl = $('cloudLastSync');
+          if (lastEl) lastEl.textContent = 'Terakhir unggah: ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          toast('Semua data lokal berhasil diunggah ke cloud');
+        } catch (err) {
+          updateCloudBadge('Offline', false);
+          toast('Gagal mengunggah data: ' + (err.message || 'cek koneksi'), true);
+        }
+      }
+
+      async function sbUpsertTx(tx) {
+        if (!sb || !currentUser || !tx) return;
+        const { error } = await sb.from('transactions').upsert({
+          id: tx.id, user_id: currentUser.id, type: tx.type,
+          amount: Number(tx.amount), date: tx.date, category: tx.category,
+          note: tx.note || '', updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+        if (error) updateCloudBadge('Offline', false);
+        else updateCloudBadge('Cloud Aktif', true);
+      }
+
+      async function sbDeleteTx(id) {
+        if (!sb || !currentUser) return;
+        await sb.from('transactions').delete().eq('id', id).eq('user_id', currentUser.id);
+      }
+
+      async function sbUpsertSav(s) {
+        if (!sb || !currentUser || !s) return;
+        const { error } = await sb.from('savings').upsert({
+          id: s.id, user_id: currentUser.id, name: s.name, type: s.type,
+          balance: Number(s.balance || 0), target: Number(s.target || 0),
+          color: s.color || 'teal', note: s.note || '', updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+        if (error) updateCloudBadge('Offline', false);
+        else updateCloudBadge('Cloud Aktif', true);
+      }
+
+      async function sbDeleteSav(id) {
+        if (!sb || !currentUser) return;
+        await sb.from('savings').delete().eq('id', id).eq('user_id', currentUser.id);
+      }
+
+      async function sbUpsertHist(savId, h) {
+        if (!sb || !currentUser || !h) return;
+        await sb.from('savings_history').upsert({
+          id: h.id, savings_id: savId, user_id: currentUser.id,
+          type: h.type, amount: Number(h.amount), date: h.date, note: h.note || ''
+        }, { onConflict: 'id' });
+      }
+
+      async function sbDeleteHist(histId) {
+        if (!sb || !currentUser) return;
+        await sb.from('savings_history').delete().eq('id', histId).eq('user_id', currentUser.id);
+      }
+
+      function refreshCloudModalUI() {
+        $('cloudNotConfigured').classList.toggle('hidden', isSupabaseConfigured);
+        $('cloudAuthForm').classList.toggle('hidden', !isSupabaseConfigured || Boolean(currentUser));
+        $('cloudSignedIn').classList.toggle('hidden', !isSupabaseConfigured || !currentUser);
+        if (currentUser) {
+          $('cloudUserEmail').textContent = currentUser.email || '-';
+        }
+      }
+
+      function syncAuthModeUI() {
+        document.querySelectorAll('.auth-mode-btn').forEach(b => {
+          const active = b.dataset.authMode === authMode;
+          b.className = 'seg-btn auth-mode-btn' + (active ? ' active-inc' : '');
+        });
+        $('authSubmitBtn').textContent = authMode === 'login' ? 'Masuk' : 'Daftar Akun';
+        $('authErrorMsg').classList.add('hidden');
       }
 
       // Bindings
@@ -1806,14 +2095,20 @@
         const category = $('txCategoryInput').value;
         const note = $('txNoteInput').value.trim();
         if (!amount || amount <= 0 || !date) { toast('Isi nominal & tanggal dengan benar', true); return; }
+        let savedTx = null;
         if (state.editingId) {
           const i = state.transactions.findIndex(t => t.id === state.editingId);
-          if (i !== -1) state.transactions[i] = { ...state.transactions[i], type: state.modalType, amount, date, category, note };
+          if (i !== -1) {
+            state.transactions[i] = { ...state.transactions[i], type: state.modalType, amount, date, category, note };
+            savedTx = state.transactions[i];
+          }
           toast('Perubahan disimpan');
         } else {
-          state.transactions.push({ id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), type: state.modalType, amount, date, category, note });
+          savedTx = { id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), type: state.modalType, amount, date, category, note };
+          state.transactions.push(savedTx);
           toast(state.modalType === 'income' ? 'Pemasukan dicatat' : 'Pengeluaran dicatat');
         }
+        sbUpsertTx(savedTx);
         const [sy, sm] = date.split('-').map(Number);
         state.viewYear = sy; state.viewMonth = sm - 1; state.selectedDate = date;
         save(); hide('txModal'); renderAll();
@@ -1835,15 +2130,22 @@
         if (!name) { toast('Nama tabungan wajib diisi', true); return; }
         if (state.editingSavingsId) {
           const i = state.savings.findIndex(x => x.id === state.editingSavingsId);
-          if (i !== -1) state.savings[i] = { ...state.savings[i], name, type, target, color: state.savingsModalColor, note };
+          if (i !== -1) {
+            state.savings[i] = { ...state.savings[i], name, type, target, color: state.savingsModalColor, note };
+            sbUpsertSav(state.savings[i]);
+          }
           toast('Tabungan diperbarui');
         } else {
           const initial = Math.max(0, Number($('savInitialInput').value) || 0);
-          state.savings.push({
+          const initHist = initial > 0 ? [{ id: 'sh-' + Date.now(), type: 'deposit', amount: initial, date: TODAY_STR, note: 'Saldo awal tabungan' }] : [];
+          const newSav = {
             id: 'sav-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
             name, type, balance: initial, target, color: state.savingsModalColor, note,
-            history: initial > 0 ? [{ id: 'sh-' + Date.now(), type: 'deposit', amount: initial, date: TODAY_STR, note: 'Saldo awal tabungan' }] : []
-          });
+            history: initHist
+          };
+          state.savings.push(newSav);
+          sbUpsertSav(newSav);
+          if (initHist.length > 0) sbUpsertHist(newSav.id, initHist[0]);
           toast('Tabungan ditambahkan');
         }
         save(); hide('savingsModal'); renderAll();
@@ -1863,7 +2165,10 @@
         if (state.activeMoveType === 'withdraw' && amount > Number(item.balance || 0)) { toast('Saldo tabungan tidak cukup', true); return; }
         item.balance = state.activeMoveType === 'deposit' ? Number(item.balance || 0) + amount : Number(item.balance || 0) - amount;
         if (!Array.isArray(item.history)) item.history = [];
-        item.history.push({ id: 'sh-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), type: state.activeMoveType, amount, date, note });
+        const histEntry = { id: 'sh-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), type: state.activeMoveType, amount, date, note };
+        item.history.push(histEntry);
+        sbUpsertSav(item);
+        sbUpsertHist(item.id, histEntry);
         save(); hide('savMoveModal'); renderAll(); toast(state.activeMoveType === 'deposit' ? 'Setoran dicatat' : 'Penarikan dicatat');
       });
 
@@ -1903,8 +2208,55 @@
       ['confirmCancelBtn', 'confirmBackdrop'].forEach(id => $(id).addEventListener('click', () => { state.pendingConfirm = null; hide('confirmModal'); }));
       $('confirmOkBtn').addEventListener('click', () => { const fn = state.pendingConfirm; state.pendingConfirm = null; hide('confirmModal'); if (fn) fn(); });
 
+      // Cloud modal events
+      $('openCloudModalBtn').addEventListener('click', () => { refreshCloudModalUI(); syncAuthModeUI(); show('cloudModal'); });
+      ['closeCloudBtn', 'cancelCloudBtn', 'doneCloudBtn', 'cloudBackdrop'].forEach(id => $(id).addEventListener('click', () => hide('cloudModal')));
+      document.querySelectorAll('.auth-mode-btn').forEach(b => b.addEventListener('click', () => { authMode = b.dataset.authMode; syncAuthModeUI(); }));
+
+      $('cloudAuthForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!sb) return;
+        const email = $('authEmailInput').value.trim();
+        const password = $('authPasswordInput').value;
+        const errBox = $('authErrorMsg');
+        errBox.classList.add('hidden');
+        $('authSubmitBtn').disabled = true;
+        $('authSubmitBtn').textContent = 'Memproses...';
+        try {
+          const res = authMode === 'login'
+            ? await sb.auth.signInWithPassword({ email, password })
+            : await sb.auth.signUp({ email, password });
+          if (res.error) throw res.error;
+          if (res.data && res.data.user && res.data.session) {
+            currentUser = res.data.user;
+            refreshCloudModalUI();
+            await sbPullAll();
+            toast('Berhasil masuk & tersinkronisasi');
+          } else {
+            errBox.textContent = 'Akun dibuat! Cek email kamu untuk konfirmasi lalu masuk.';
+            errBox.classList.remove('hidden');
+          }
+        } catch (err) {
+          errBox.textContent = err.message || 'Gagal autentikasi.';
+          errBox.classList.remove('hidden');
+        } finally {
+          $('authSubmitBtn').disabled = false;
+          syncAuthModeUI();
+        }
+      });
+
+      $('syncPullBtn').addEventListener('click', async () => { await sbPullAll(); toast('Data terbaru ditarik dari cloud'); });
+      $('syncPushBtn').addEventListener('click', async () => { await sbPushAllLocal(); });
+      $('cloudLogoutBtn').addEventListener('click', async () => {
+        if (sb) await sb.auth.signOut();
+        currentUser = null;
+        updateCloudBadge('Lokal', false);
+        refreshCloudModalUI();
+        toast('Keluar dari akun cloud');
+      });
+
       document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') ['txModal', 'savingsModal', 'savMoveModal', 'savHistoryModal', 'backupModal', 'confirmModal'].forEach(hide);
+        if (e.key === 'Escape') ['txModal', 'savingsModal', 'savMoveModal', 'savHistoryModal', 'backupModal', 'cloudModal', 'confirmModal'].forEach(hide);
       });
 
       // Init
@@ -1912,6 +2264,17 @@
       renderCatFilter();
       load();
       renderAll();
+      updateCloudBadge(isSupabaseConfigured ? 'Lokal' : 'Setup Cloud', false);
+
+      if (sb) {
+        sb.auth.getSession().then(({ data }) => {
+          if (data && data.session && data.session.user) {
+            currentUser = data.session.user;
+            updateCloudBadge('Cloud Aktif', true);
+            sbPullAll();
+          }
+        }).catch(() => {});
+      }
     })();
   </script>
 

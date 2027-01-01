@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetku-pwa-v1';
+const CACHE_NAME = 'dompetku-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -24,7 +24,8 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
+  const url = event.request.url;
+  if (event.request.method !== 'GET' || url.includes('supabase.co')) return;
   event.respondWith(
     caches.match(event.request).then(cached => {
       if (cached) return cached;
