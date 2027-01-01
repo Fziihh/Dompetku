@@ -1,18 +1,32 @@
-# DompetKu PWA + Supabase (GitHub Pages)
+# DompetKu
 
-Paket ini sudah terhubung dengan **Supabase** (Auth Email/Password + database PostgreSQL online + sinkronisasi otomatis antar perangkat) sekaligus tetap memiliki **cache lokal** agar cepat dibuka.
+Aplikasi **Progressive Web App (PWA)** pencatat keuangan pribadi yang ringan, responsif, dan mendukung sinkronisasi cloud otomatis antar perangkat menggunakan **Supabase**.
 
-## Cara Memasang Kredensial Supabase
-1. Buka file `index.html` dengan Notepad / VS Code / editor teks.
-2. Cari 2 baris ini di bagian `<script>`:
-   ```js
-   const SUPABASE_URL = 'PASTE_SUPABASE_URL_DI_SINI';
-   const SUPABASE_ANON_KEY = 'PASTE_SUPABASE_ANON_KEY_DI_SINI';
-   ```
-3. Ganti dengan **Project URL** dan **anon / publishable key** dari dashboard Supabase kamu (**Project Settings → API**).
-4. Simpan `index.html`, lalu unggah dan timpa file lama di repository GitHub kamu (`index.html` dan `sw.js`).
-5. Tunggu ~1 menit sampai GitHub Pages memperbarui, lalu buka aplikasinya → klik tombol **Cloud** di kanan atas → **Daftar Akun** atau **Masuk**.
+**Live Demo:** [fziihh.github.io/Dompetku](https://fziihh.github.io/Dompetku/)
 
-## Tips Pertama Kali Sinkronisasi
-- Jika sebelumnya sudah punya catatan lokal di HP/laptop, setelah login klik **Unggah Semua Data Lokal ke Cloud** sekali agar semua data berpindah ke Supabase.
-- Setelah itu, setiap tambah/edit/hapus transaksi dan tabungan akan tersinkron otomatis ke database online.
+## Fitur Utama
+
+- **Ringkasan Keuangan** — Menampilkan **Total Uang** (akumulasi saldo seluruh bulan) serta ringkasan **Total Pemasukan** dan **Total Pengeluaran** per bulan secara berdampingan.
+- **Analitik Kategori** — Visualisasi proporsi pengeluaran bulanan per kategori menggunakan grafik donat SVG interaktif tanpa dependensi library chart eksternal.
+- **Kalender Pengeluaran Harian** — Peta intensitas pengeluaran per tanggal dengan panel rincian harian untuk memantau dan mencatat transaksi dengan cepat.
+- **Manajemen Transaksi** — Pencarian, filter berdasarkan jenis dan kategori, pengeditan, penghapusan, serta ekspor data bulanan ke format **CSV**.
+- **Manajemen Tabungan** — Dukungan beberapa jenis tabungan (Dana Darurat, Tabungan Reguler, Deposito, Emas & Logam Mulia, Investasi, Target/Impian) lengkap dengan progres target, fitur setor/tarik, dan riwayat mutasi.
+- **Sinkronisasi Cloud & Mode Offline** — Autentikasi email/password dan sinkronisasi otomatis ke **Supabase (PostgreSQL)** dengan **Row Level Security (RLS)**, tetap dapat diakses secara lokal melalui `localStorage` dan Service Worker.
+- **Backup & Restore** — Ekspor dan impor seluruh data transaksi serta tabungan dalam format **JSON**.
+
+## Teknologi
+
+- **Frontend:** HTML5, CSS3 (Custom Properties & Responsive Grid), Vanilla JavaScript
+- **PWA:** Web App Manifest (`manifest.json`) & Service Worker (`sw.js`, strategi *network-first* untuk pembaruan cepat)
+- **Backend & Database:** [Supabase](https://supabase.com) (Auth & PostgreSQL dengan RLS)
+- **Hosting:** GitHub Pages
+
+## Struktur File
+
+```text
+├── index.html       # Aplikasi utama (UI, logika, SVG inline, integrasi Supabase)
+├── manifest.json    # Konfigurasi metadata & ikon PWA
+├── sw.js            # Service Worker untuk caching & dukungan offline
+├── icon-192.png     # Ikon aplikasi 192×192
+├── icon-512.png     # Ikon aplikasi 512×512
+└── README.md        # Dokumentasi proyek
