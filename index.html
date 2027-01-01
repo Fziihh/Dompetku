@@ -81,12 +81,12 @@
     .header-inner {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 12px 16px;
+      padding: 10px 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .brand {
@@ -130,7 +130,7 @@
     .offline-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       font-size: 10px;
       font-weight: 600;
       color: var(--emerald);
@@ -138,8 +138,9 @@
       border: 1px solid var(--emerald-ring);
       padding: 1px 6px;
       border-radius: 999px;
-      margin-left: 6px;
+      margin-left: 4px;
       vertical-align: middle;
+      white-space: nowrap;
     }
 
     .month-nav {
@@ -153,12 +154,16 @@
     }
 
     .month-label {
-      min-width: 126px;
+      min-width: 98px;
       text-align: center;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--text);
-      padding: 0 6px;
+      padding: 0 2px;
+      white-space: nowrap;
+    }
+    @media (min-width: 640px) {
+      .month-label { min-width: 126px; font-size: 13px; padding: 0 6px; }
     }
 
     .header-actions {
@@ -1939,7 +1944,7 @@
           if (lastEl) lastEl.textContent = 'Terakhir sinkron: ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
           const errBox = $('cloudErrorBox');
           if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
-          updateCloudBadge('Cloud Aktif', true);
+          updateCloudBadge('Online', true);
         } catch (err) {
           const msg = (err && (err.message || err.details || err.hint)) ? String(err.message || err.details || err.hint) : 'Koneksi gagal';
           const errBox = $('cloudErrorBox');
@@ -2006,7 +2011,7 @@
           renderKPIs();
           const errBox = $('cloudErrorBox');
           if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
-          updateCloudBadge('Cloud Aktif', true);
+          updateCloudBadge('Online', true);
           const lastEl = $('cloudLastSync');
           if (lastEl) lastEl.textContent = 'Terakhir unggah: ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
           toast('Semua data lokal berhasil diunggah ke cloud');
@@ -2032,7 +2037,7 @@
           updateCloudBadge('Offline', false);
           toast('Cloud error: ' + error.message, true);
         } else {
-          updateCloudBadge('Cloud Aktif', true);
+          updateCloudBadge('Online', true);
         }
       }
 
@@ -2049,7 +2054,7 @@
           color: s.color || 'teal', note: s.note || '', updated_at: new Date().toISOString()
         }, { onConflict: 'id' });
         if (error) updateCloudBadge('Offline', false);
-        else updateCloudBadge('Cloud Aktif', true);
+        else updateCloudBadge('Online', true);
       }
 
       async function sbDeleteSav(id) {
@@ -2290,7 +2295,7 @@
         sb.auth.getSession().then(({ data }) => {
           if (data && data.session && data.session.user) {
             currentUser = data.session.user;
-            updateCloudBadge('Cloud Aktif', true);
+            updateCloudBadge('Online', true);
             sbPullAll();
           }
         }).catch(() => {});
