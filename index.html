@@ -272,12 +272,25 @@
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
       margin-bottom: 18px;
+    }
+    .kpi-grid > .kpi-full {
+      grid-column: 1 / -1;
+    }
+    .kpi-half .kpi-val {
+      font-size: 18px;
+      word-break: break-word;
+    }
+    .kpi-half .card-pad, .kpi-half {
+      padding: 13px;
     }
     @media (min-width: 640px) {
       .kpi-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .kpi-grid > .kpi-full { grid-column: auto; }
+      .kpi-half .kpi-val { font-size: 24px; }
+      .kpi-half { padding: 20px; }
     }
 
     .kpi-top {
@@ -832,7 +845,7 @@
 
     <!-- KPI Cards -->
     <section class="kpi-grid" aria-label="Ringkasan bulan ini">
-      <div class="card">
+      <div class="card kpi-full">
         <div class="kpi-top">
           <span class="kpi-label">Total Uang</span>
           <span class="kpi-badge" style="background:var(--brand-soft);color:var(--brand);">
@@ -843,7 +856,7 @@
         <p class="kpi-sub">Gabungan saldo semua bulan</p>
       </div>
 
-      <div class="card">
+      <div class="card kpi-half">
         <div class="kpi-top">
           <span class="kpi-label">Total Pemasukan</span>
           <span class="kpi-badge" style="background:var(--emerald-soft);color:var(--emerald);">
@@ -854,7 +867,7 @@
         <p id="kpiIncomeCount" class="kpi-sub">0 transaksi masuk</p>
       </div>
 
-      <div class="card">
+      <div class="card kpi-half">
         <div class="kpi-top">
           <span class="kpi-label">Total Pengeluaran</span>
           <span class="kpi-badge" style="background:var(--rose-soft);color:var(--rose);">
@@ -983,9 +996,6 @@
         <div class="card">
           <div class="kpi-top">
             <span class="kpi-label">Total Semua Tabungan</span>
-            <span class="kpi-badge" style="background:var(--teal-soft);color:var(--teal);">
-              <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/></svg>
-            </span>
           </div>
           <p id="savTotalBalance" class="kpi-val text-teal">Rp 0</p>
           <p id="savTotalCount" class="kpi-sub">0 jenis tabungan aktif</p>
@@ -994,9 +1004,6 @@
         <div class="card">
           <div class="kpi-top">
             <span class="kpi-label">Total Target</span>
-            <span class="kpi-badge" style="background:var(--brand-soft);color:var(--brand);">
-              <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-            </span>
           </div>
           <p id="savTotalTarget" class="kpi-val">Rp 0</p>
           <p id="savTargetProgressText" class="kpi-sub">0% dari total target</p>
@@ -1023,7 +1030,7 @@
     <div class="bottom-nav-inner">
       <button data-tab="calendar" type="button" class="tab-btn active">
         <svg class="ico ico-lg" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        <span>Kalender</span>
+        <span>Transaksi</span>
       </button>
       <button data-tab="savings" type="button" class="tab-btn">
         <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/></svg>
@@ -2037,6 +2044,8 @@
           updateCloudBadge('Offline', false);
           toast('Cloud error: ' + error.message, true);
         } else {
+          const lastEl = $('cloudLastSync');
+          if (lastEl) lastEl.textContent = 'Auto-backup: ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
           updateCloudBadge('Online', true);
         }
       }
