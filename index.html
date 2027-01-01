@@ -1257,6 +1257,7 @@
           <p id="cloudUserEmail" style="margin:3px 0 0;font-size:13px;font-weight:600;color:var(--text);">-</p>
           <p id="cloudLastSync" style="margin:2px 0 0;font-size:11px;color:var(--text-3);">Siap sinkronisasi</p>
         </div>
+        <div id="cloudErrorBox" class="hidden" style="font-size:11px;color:var(--rose);background:var(--rose-soft);border:1px solid var(--rose-ring);padding:8px 10px;border-radius:9px;word-break:break-word;"></div>
         <button id="syncPullBtn" type="button" class="btn btn-outline btn-sm">Tarik Data Terbaru dari Cloud</button>
         <button id="syncPushBtn" type="button" class="btn btn-soft-brand btn-sm">Unggah Semua Data Lokal ke Cloud</button>
         <div class="modal-foot" style="justify-content:space-between;margin-top:4px;">
@@ -1936,10 +1937,15 @@
           }
           const lastEl = $('cloudLastSync');
           if (lastEl) lastEl.textContent = 'Terakhir sinkron: ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          const errBox = $('cloudErrorBox');
+          if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
           updateCloudBadge('Cloud Aktif', true);
         } catch (err) {
+          const msg = (err && (err.message || err.details || err.hint)) ? String(err.message || err.details || err.hint) : 'Koneksi gagal';
+          const errBox = $('cloudErrorBox');
+          if (errBox) { errBox.textContent = 'Detail error: ' + msg; errBox.classList.remove('hidden'); }
           updateCloudBadge('Offline', false);
-          toast('Gagal sinkronisasi ke cloud (mode lokal aktif)', true);
+          toast('Gagal sinkron: ' + msg, true);
         }
       }
 
@@ -1998,13 +2004,18 @@
           state.isDemo = false;
           save();
           renderKPIs();
+          const errBox = $('cloudErrorBox');
+          if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
           updateCloudBadge('Cloud Aktif', true);
           const lastEl = $('cloudLastSync');
           if (lastEl) lastEl.textContent = 'Terakhir unggah: ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
           toast('Semua data lokal berhasil diunggah ke cloud');
         } catch (err) {
+          const msg = (err && err.message) ? err.message : 'cek koneksi';
+          const errBox = $('cloudErrorBox');
+          if (errBox) { errBox.textContent = 'Gagal unggah: ' + msg; errBox.classList.remove('hidden'); }
           updateCloudBadge('Offline', false);
-          toast('Gagal mengunggah data: ' + (err.message || 'cek koneksi'), true);
+          toast('Gagal mengunggah data: ' + msg, true);
         }
       }
 
@@ -2015,8 +2026,14 @@
           amount: Number(tx.amount), date: tx.date, category: tx.category,
           note: tx.note || '', updated_at: new Date().toISOString()
         }, { onConflict: 'id' });
-        if (error) updateCloudBadge('Offline', false);
-        else updateCloudBadge('Cloud Aktif', true);
+        if (error) {
+          const errBox = $('cloudErrorBox');
+          if (errBox) { errBox.textContent = 'Gagal simpan transaksi: ' + error.message; errBox.classList.remove('hidden'); }
+          updateCloudBadge('Offline', false);
+          toast('Cloud error: ' + error.message, true);
+        } else {
+          updateCloudBadge('Cloud Aktif', true);
+        }
       }
 
       async function sbDeleteTx(id) {

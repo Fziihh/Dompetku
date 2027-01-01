@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetku-pwa-v5';
+const CACHE_NAME = 'dompetku-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -26,17 +26,25 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = event.request.url;
   if (event.request.method !== 'GET' || url.includes('supabase.co')) return;
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(response => {
-        if (!response || response.status !== 200 || response.type !== 'basic') {
+
+  // Network-first for HTML navigation so updates show immediately
+  if (event.request.mode === 'navigate' || url.endsWith('.html') || url.endsWith('/Dompetku/')) {
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          }
           return response;
-        }
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-        return response;
-      }).catch(() => caches.match('./index.html'));
-    })
+        })
+        .catch(() => caches.match(event.request).then(c => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Cache-first for static assets (icons, manifest)
+  event.respondWith(
+    caches.match(event.request).then(cached => cached || fetch(event.request))
   );
 });
